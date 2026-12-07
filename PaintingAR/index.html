@@ -41,7 +41,6 @@
       margin: 5px;
     }
 
-    /* 画像の見出し */
     .image-labels {
       display: flex;
       justify-content: center;
@@ -56,7 +55,6 @@
       font-weight: bold;
     }
 
-    /* 照合結果の画像 */
     #matchCanvas {
       display: block;
       width: 100%;
@@ -80,38 +78,55 @@
 <div id="status">OpenCV.js 読み込み中...</div>
 
 <div class="controls">
+
   <div>
     <label for="referenceSelect">基準画像：</label>
     <select id="referenceSelect">
-      <option value="0">a1.png（0度）</option>
-      <option value="1">a2.png（+15度）</option>
-      <option value="2">a3.png（-15度）</option>
-      <option value="3">a4.png（+30度）</option>
-      <option value="4">a5.png（-30度）</option>
-      <option value="5">a6.png（+45度）</option>
-      <option value="6">a7.png（-45度）</option>
+      <optgroup label="a画像">
+        <option value="0">a1.png（0度）</option>
+        <option value="1">a2.png（+15度）</option>
+        <option value="2">a3.png（-15度）</option>
+        <option value="3">a4.png（+30度）</option>
+        <option value="4">a5.png（-30度）</option>
+        <option value="5">a6.png（+45度）</option>
+        <option value="6">a7.png（-45度）</option>
+      </optgroup>
+
+      <optgroup label="e画像">
+        <option value="7">e1.png</option>
+        <option value="8">e2.png</option>
+        <option value="9">e3.png</option>
+      </optgroup>
     </select>
   </div>
 
   <div>
     <label for="testSelect">比較画像：</label>
     <select id="testSelect">
-      <option value="0">a1.png（0度）</option>
-      <option value="1">a2.png（+15度）</option>
-      <option value="2">a3.png（-15度）</option>
-      <option value="3">a4.png（+30度）</option>
-      <option value="4">a5.png（-30度）</option>
-      <option value="5">a6.png（+45度）</option>
-      <option value="6">a7.png（-45度）</option>
+      <optgroup label="a画像">
+        <option value="0">a1.png（0度）</option>
+        <option value="1">a2.png（+15度）</option>
+        <option value="2">a3.png（-15度）</option>
+        <option value="3">a4.png（+30度）</option>
+        <option value="4">a5.png（-30度）</option>
+        <option value="5">a6.png（+45度）</option>
+        <option value="6">a7.png（-45度）</option>
+      </optgroup>
+
+      <optgroup label="e画像">
+        <option value="7">e1.png</option>
+        <option value="8">e2.png</option>
+        <option value="9">e3.png</option>
+      </optgroup>
     </select>
   </div>
 
   <button id="compareButton" disabled>照合する</button>
+
 </div>
 
 <div id="result">良好な対応点数：--</div>
 
-<!-- 画像の上に見出しを表示 -->
 <div class="image-labels">
   <div class="image-label">比較画像</div>
   <div class="image-label">基準画像</div>
@@ -120,6 +135,7 @@
 <canvas id="matchCanvas"></canvas>
 
 <div class="images">
+
   <img id="img0" src="test/a1.png" alt="a1">
   <img id="img1" src="test/a2.png" alt="a2">
   <img id="img2" src="test/a3.png" alt="a3">
@@ -127,13 +143,21 @@
   <img id="img4" src="test/a5.png" alt="a5">
   <img id="img5" src="test/a6.png" alt="a6">
   <img id="img6" src="test/a7.png" alt="a7">
+
+  <img id="img7" src="test/e1.png" alt="e1">
+  <img id="img8" src="test/e2.png" alt="e2">
+  <img id="img9" src="test/e3.png" alt="e3">
+
 </div>
 
 <script>
+
 let cvx;
 let orb;
 let matcher;
 let testData = [];
+
+const IMAGE_COUNT = 10;
 
 const RATIO_THRESHOLD = 0.75;
 
@@ -151,11 +175,14 @@ const testSelect =
 const compareButton =
   document.getElementById("compareButton");
 
+
 // OpenCV.js 初期化
 function initialize(readyCV) {
+
   cvx = readyCV;
 
   try {
+
     orb = new cvx.ORB(1000);
 
     matcher = new cvx.BFMatcher(
@@ -166,6 +193,7 @@ function initialize(readyCV) {
     prepareImages();
 
   } catch (error) {
+
     statusText.textContent =
       "初期化エラー：" + error.message;
 
@@ -173,51 +201,77 @@ function initialize(readyCV) {
   }
 }
 
+
 // 画像読み込み
 function prepareImages() {
+
   const images = [];
 
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < IMAGE_COUNT; i++) {
+
     images.push(
       document.getElementById("img" + i)
     );
+
   }
 
   Promise.all(images.map(img => {
+
     return new Promise((resolve, reject) => {
 
       if (img.complete && img.naturalWidth > 0) {
+
         resolve();
+
       } else {
+
         img.onload = resolve;
 
         img.onerror = () => reject(
           new Error("画像を読み込めません：" + img.src)
         );
+
       }
+
     });
+
   }))
+
   .then(() => {
+
     statusText.textContent =
       "画像読み込み完了。特徴点を取得しています...";
 
     createDescriptors(images);
+
   })
+
   .catch(error => {
+
     statusText.textContent = error.message;
+
     console.error(error);
+
   });
+
 }
+
 
 // 特徴点・特徴量を取得
 function createDescriptors(images) {
+
   try {
+
     for (let i = 0; i < images.length; i++) {
 
       const mat = cvx.imread(images[i]);
+
       const gray = new cvx.Mat();
+
       const keypoints = new cvx.KeyPointVector();
+
       const descriptors = new cvx.Mat();
+
       const mask = new cvx.Mat();
 
       cvx.cvtColor(
@@ -234,12 +288,15 @@ function createDescriptors(images) {
       );
 
       testData.push({
+
         mat: mat,
         gray: gray,
         keypoints: keypoints,
         descriptors: descriptors,
         mask: mask
+
       });
+
     }
 
     statusText.textContent =
@@ -250,17 +307,21 @@ function createDescriptors(images) {
     compareSelected();
 
   } catch (error) {
+
     statusText.textContent =
       "特徴量取得エラー：" + error.message;
 
     console.error(error);
+
   }
+
 }
+
 
 // 選択した基準画像と比較画像を照合
 function compareSelected() {
 
-  if (testData.length !== 7) {
+  if (testData.length !== IMAGE_COUNT) {
     return;
   }
 
@@ -271,9 +332,11 @@ function compareSelected() {
     Number(testSelect.value);
 
   const reference = testData[referenceIndex];
+
   const target = testData[targetIndex];
 
   const matches = new cvx.DMatchVectorVector();
+
   const goodMatches = [];
 
   try {
@@ -293,15 +356,20 @@ function compareSelected() {
       if (pair.size() >= 2) {
 
         const first = pair.get(0);
+
         const second = pair.get(1);
 
         if (
           first.distance <
           RATIO_THRESHOLD * second.distance
         ) {
+
           goodMatches.push(first);
+
         }
+
       }
+
     }
 
     resultText.textContent =
@@ -321,9 +389,13 @@ function compareSelected() {
     console.error(error);
 
   } finally {
+
     matches.delete();
+
   }
+
 }
+
 
 // 対応点を描画
 function drawMatches(
@@ -333,10 +405,13 @@ function drawMatches(
 ) {
 
   const leftWidth = target.mat.cols;
+
   const height = target.mat.rows;
+
   const rightWidth = reference.mat.cols;
 
   canvas.width = leftWidth + rightWidth;
+
   canvas.height = height;
 
   ctx.clearRect(
@@ -347,21 +422,28 @@ function drawMatches(
   );
 
   const leftCanvas = document.createElement("canvas");
+
   leftCanvas.width = leftWidth;
+
   leftCanvas.height = height;
 
   const rightCanvas = document.createElement("canvas");
+
   rightCanvas.width = rightWidth;
+
   rightCanvas.height = height;
 
   cvx.imshow(leftCanvas, target.mat);
+
   cvx.imshow(rightCanvas, reference.mat);
 
   ctx.drawImage(leftCanvas, 0, 0);
+
   ctx.drawImage(rightCanvas, leftWidth, 0);
 
   // 対応点を描画
   ctx.strokeStyle = "lime";
+
   ctx.lineWidth = 1;
 
   for (const match of goodMatches) {
@@ -411,14 +493,18 @@ function drawMatches(
     );
 
     ctx.fill();
+
   }
+
 }
+
 
 // 照合ボタン
 compareButton.addEventListener(
   "click",
   compareSelected
 );
+
 
 // 選択変更時にも照合
 referenceSelect.addEventListener(
@@ -430,6 +516,7 @@ testSelect.addEventListener(
   "change",
   compareSelected
 );
+
 
 // OpenCV.js 読み込み完了を待つ
 if (
@@ -443,13 +530,16 @@ if (
       "OpenCV.js 読み込みエラー：" + error.message;
 
     console.error(error);
+
   });
 
 } else {
 
   statusText.textContent =
     "OpenCV.js の読み込み形式を確認してください。";
+
 }
+
 </script>
 
 </body>
