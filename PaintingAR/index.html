@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>絵画認識・ORB特徴点マッチング</title>
+  <title>絵画認識・ORB＋RANSAC</title>
 
   <script src="./opencv-3.0.0-standalone.js"></script>
 
@@ -26,9 +26,10 @@
     }
 
     #result {
-      margin: 15px;
-      font-size: 20px;
+      margin: 15px auto;
+      font-size: 17px;
       font-weight: bold;
+      line-height: 1.8;
     }
 
     .controls {
@@ -73,7 +74,7 @@
 
 <body>
 
-<h2>絵画認識・ORB特徴点マッチング</h2>
+<h2>絵画認識・ORB＋RANSAC</h2>
 
 <div id="status">OpenCV.js 読み込み中...</div>
 
@@ -125,7 +126,11 @@
 
 </div>
 
-<div id="result">良好な対応点数：--</div>
+<div id="result">
+  ORB対応点数：--<br>
+  RANSAC後のInlier数：--<br>
+  Inlier率：--
+</div>
 
 <div class="image-labels">
   <div class="image-label">比較画像</div>
@@ -160,6 +165,9 @@ let testData = [];
 const IMAGE_COUNT = 10;
 
 const RATIO_THRESHOLD = 0.75;
+
+// RANSACの再投影誤差の閾値（ピクセル）
+const RANSAC_THRESHOLD = 5.0;
 
 const statusText = document.getElementById("status");
 const resultText = document.getElementById("result");
@@ -337,7 +345,10 @@ function compareSelected() {
 
   const matches = new cvx.DMatchVectorVector();
 
-  const goodMatches = [];
+  let srcMat = null;
+  let dstMat = null;
+  let inlierMask = null;
+  let homography = null;
 
   try {
 
@@ -349,6 +360,9 @@ function compareSelected() {
       2
     );
 
+    const goodMatches = [];
+
+    // Ratio Test
     for (let i = 0; i < matches.size(); i++) {
 
       const pair = matches.get(i);
@@ -372,13 +386,119 @@ function compareSelected() {
 
     }
 
-    resultText.textContent =
-      "良好な対応点数：" + goodMatches.length;
+    let inlierCount = 0;
+    let inlierRate = 0;
 
+    const inlierFlags = [];
+
+    // RANSAC
+    if (goodMatches.length >= 4) {
+
+      const srcPoints = [];
+      const dstPoints = [];
+
+      for (const match of goodMatches) {
+
+        const targetPoint =
+          target.keypoints.get(match.queryIdx).pt;
+
+        const referencePoint =
+          reference.keypoints.get(match.trainIdx).pt;
+
+        // 比較画像側
+        srcPoints.push(
+          targetPoint.x,
+          targetPoint.y
+        );
+
+        // 基準画像側
+        dstPoints.push(
+          referencePoint.x,
+          referencePoint.y
+        );
+
+      }
+
+      srcMat = cvx.matFromArray(
+        goodMatches.length,
+        1,
+        cvx.CV_32FC2,
+        srcPoints
+      );
+
+      dstMat = cvx.matFromArray(
+        goodMatches.length,
+        1,
+        cvx.CV_32FC2,
+        dstPoints
+      );
+
+      inlierMask = new cvx.Mat();
+
+      // ホモグラフィ行列を推定
+      homography = cvx.findHomography(
+        srcMat,
+        dstMat,
+        cvx.RANSAC,
+        RANSAC_THRESHOLD,
+        inlierMask
+      );
+
+      // Inlierを数える
+      if (
+        !homography.empty() &&
+        inlierMask.rows === goodMatches.length
+      ) {
+
+        for (let i = 0; i < goodMatches.length; i++) {
+
+          const isInlier =
+            inlierMask.data[i] !== 0;
+
+          inlierFlags.push(isInlier);
+
+          if (isInlier) {
+            inlierCount++;
+          }
+
+        }
+
+      } else {
+
+        for (let i = 0; i < goodMatches.length; i++) {
+          inlierFlags.push(false);
+        }
+
+      }
+
+      inlierRate =
+        inlierCount / goodMatches.length * 100;
+
+    } else {
+
+      for (let i = 0; i < goodMatches.length; i++) {
+        inlierFlags.push(false);
+      }
+
+    }
+
+    // 結果表示
+    resultText.innerHTML =
+      "ORB対応点数：" + goodMatches.length +
+      "<br>RANSAC後のInlier数：" + inlierCount +
+      "<br>Inlier率：" + inlierRate.toFixed(1) + "%";
+
+    statusText.textContent =
+      goodMatches.length >= 4 && inlierCount >= 4
+        ? "照合処理が完了しました。"
+        : "対応点が少ないため、RANSACの結果に注意してください。";
+
+    // 対応点を描画
     drawMatches(
       target,
       reference,
-      goodMatches
+      goodMatches,
+      inlierFlags
     );
 
   } catch (error) {
@@ -392,6 +512,11 @@ function compareSelected() {
 
     matches.delete();
 
+    if (srcMat) srcMat.delete();
+    if (dstMat) dstMat.delete();
+    if (inlierMask) inlierMask.delete();
+    if (homography) homography.delete();
+
   }
 
 }
@@ -401,7 +526,8 @@ function compareSelected() {
 function drawMatches(
   target,
   reference,
-  goodMatches
+  goodMatches,
+  inlierFlags
 ) {
 
   const leftWidth = target.mat.cols;
@@ -412,7 +538,10 @@ function drawMatches(
 
   canvas.width = leftWidth + rightWidth;
 
-  canvas.height = height;
+  canvas.height = Math.max(
+    target.mat.rows,
+    reference.mat.rows
+  );
 
   ctx.clearRect(
     0,
@@ -425,13 +554,13 @@ function drawMatches(
 
   leftCanvas.width = leftWidth;
 
-  leftCanvas.height = height;
+  leftCanvas.height = target.mat.rows;
 
   const rightCanvas = document.createElement("canvas");
 
   rightCanvas.width = rightWidth;
 
-  rightCanvas.height = height;
+  rightCanvas.height = reference.mat.rows;
 
   cvx.imshow(leftCanvas, target.mat);
 
@@ -442,17 +571,23 @@ function drawMatches(
   ctx.drawImage(rightCanvas, leftWidth, 0);
 
   // 対応点を描画
-  ctx.strokeStyle = "lime";
+  for (let i = 0; i < goodMatches.length; i++) {
 
-  ctx.lineWidth = 1;
-
-  for (const match of goodMatches) {
+    const match = goodMatches[i];
 
     const targetPoint =
       target.keypoints.get(match.queryIdx).pt;
 
     const referencePoint =
       reference.keypoints.get(match.trainIdx).pt;
+
+    const isInlier = inlierFlags[i];
+
+    // Inlier：緑、Outlier：赤
+    ctx.strokeStyle =
+      isInlier ? "lime" : "red";
+
+    ctx.lineWidth = 1.5;
 
     ctx.beginPath();
 
@@ -468,7 +603,8 @@ function drawMatches(
 
     ctx.stroke();
 
-    ctx.fillStyle = "red";
+    ctx.fillStyle =
+      isInlier ? "lime" : "red";
 
     ctx.beginPath();
 
