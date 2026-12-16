@@ -537,65 +537,40 @@ async function compareImages() {
             descriptors1, descriptors2, knnMatches, 2
 
         );
+// =====================================
+// Ratio Test
+// =====================================
 
-        // =====================================
-        // Ratio Test
-        // =====================================
+const goodMatches = [];
 
-        const goodMatches = [];
+for (let i = 0; i < knnMatches.size(); i++) {
+    const matches = knnMatches.get(i);
 
-        for ( let i = 0; i < knnMatches.size(); i++) {
+    try {
+        if (matches.size() >= 2) {
+            const first = matches.get(0);
+            const second = matches.get(1);
 
-            const matches = knnMatches.get(i);
-
-            try {
-                if (matches.size() >= 2) {
-
-                    const first = matches.get(0);
-                    const second = matches.get(1);
-                    try {
-                        if (
-
-                            first.distance < RATIO_THRESHOLD * second.distance) {
-
-                            goodMatches.push({
-
-                                queryIdx: first.queryIdx,
-                                trainIdx: first.trainIdx,
-                                distance: first.distance
-                            });
-                            
-                        }
-
-                    } finally {
-                        const first = matches.get(0);
-                        const second = matches.get(1);
-
-                        if (first.distance < RATIO_THRESHOLD * second.distance) {
-                            goodMatches.push({
-                            queryIdx: first.queryIdx,
-                            trainIdx: first.trainIdx,
-                            distance: first.distance
-                                });
-                        }
-
-                    }
-
-                }
-
-            } finally {
-
-                matches.delete();
+            if (first.distance < RATIO_THRESHOLD * second.distance) {
+                goodMatches.push({
+                    queryIdx: first.queryIdx,
+                    trainIdx: first.trainIdx,
+                    distance: first.distance
+                });
             }
         }
+    } finally {
+        matches.delete();
+    }
+}
 
-        document.getElementById("goodMatches")
-            .textContent = goodMatches.length;
+document.getElementById("goodMatches")
+    .textContent = goodMatches.length;
 
-        console.log(
-            "Ratio Test後の対応点:",
-            goodMatches.length
-        );
+console.log(
+    "Ratio Test後の対応点:",
+    goodMatches.length
+);
 
         // =====================================
         // 4点未満の場合
