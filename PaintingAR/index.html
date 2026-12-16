@@ -1,5 +1,7 @@
 
+
 <!DOCTYPE html>
+
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
@@ -109,6 +111,7 @@ canvas {
 </style>
 
 <!-- OpenCV.js -->
+
 <script src="./opencv-3.0.0-standalone.js"></script>
 
 </head>
@@ -121,86 +124,85 @@ canvas {
 
 <div class="controls">
 
-    <div class="control-group">
+<div class="control-group">
 
-        <label for="referenceSelect">基準画像</label>
+    <label for="referenceSelect">基準画像</label>
 
-        <select id="referenceSelect">
+    <select id="referenceSelect">
 
-            <optgroup label="角度比較画像">
-                <option value="a1.png" selected>a1.png（基準画像）</option>
-                <option value="a2.png">a2.png（+15度）</option>
-                <option value="a3.png">a3.png（-15度）</option>
-                <option value="a4.png">a4.png（+30度）</option>
-                <option value="a5.png">a5.png（-30度）</option>
-                <option value="a6.png">a6.png（+45度）</option>
-                <option value="a7.png">a7.png（-45度）</option>
-            </optgroup>
+        <optgroup label="角度比較画像">
+            <option value="a1.png" selected>a1.png（基準画像）</option>
+            <option value="a2.png">a2.png（+15度）</option>
+            <option value="a3.png">a3.png（-15度）</option>
+            <option value="a4.png">a4.png（+30度）</option>
+            <option value="a5.png">a5.png（-30度）</option>
+            <option value="a6.png">a6.png（+45度）</option>
+            <option value="a7.png">a7.png（-45度）</option>
+        </optgroup>
 
-            <optgroup label="Blender画像">
-                <option value="e1.png">e1.png</option>
-                <option value="e2.png">e2.png</option>
-                <option value="e3.png">e3.png</option>
-            </optgroup>
+        <optgroup label="Blender画像">
+            <option value="e1.png">e1.png</option>
+            <option value="e2.png">e2.png</option>
+            <option value="e3.png">e3.png</option>
+        </optgroup>
 
-            <optgroup label="高さ比較画像">
-                <option value="h1_1.png">h1_1.png</option>
-                <option value="h1_3.png">h1_3.png</option>
-                <option value="h1_7.png">h1_7.png</option>
-                <option value="h1_9.png">h1_9.png</option>
-            </optgroup>
+        <optgroup label="高さ比較画像">
+            <option value="h1_1.png">h1_1.png</option>
+            <option value="h1_3.png">h1_3.png</option>
+            <option value="h1_7.png">h1_7.png</option>
+            <option value="h1_9.png">h1_9.png</option>
+        </optgroup>
 
-        </select>
-
-    </div>
-
-
-    <div class="control-group">
-
-        <label for="comparisonSelect">比較画像</label>
-
-        <select id="comparisonSelect">
-
-            <optgroup label="角度比較画像">
-                <option value="a1.png">a1.png（基準画像）</option>
-                <option value="a2.png" selected>a2.png（+15度）</option>
-                <option value="a3.png">a3.png（-15度）</option>
-                <option value="a4.png">a4.png（+30度）</option>
-                <option value="a5.png">a5.png（-30度）</option>
-                <option value="a6.png">a6.png（+45度）</option>
-                <option value="a7.png">a7.png（-45度）</option>
-            </optgroup>
-
-            <optgroup label="Blender画像">
-                <option value="e1.png">e1.png</option>
-                <option value="e2.png">e2.png</option>
-                <option value="e3.png">e3.png</option>
-            </optgroup>
-
-            <optgroup label="高さ比較画像">
-                <option value="h1_1.png">h1_1.png</option>
-                <option value="h1_3.png">h1_3.png</option>
-                <option value="h1_7.png">h1_7.png</option>
-                <option value="h1_9.png">h1_9.png</option>
-            </optgroup>
-
-        </select>
-
-    </div>
-
-
-    <div class="control-group">
-
-        <label>&nbsp;</label>
-
-        <button id="compareButton" disabled>
-            画像を比較
-        </button>
-
-    </div>
+    </select>
 
 </div>
 
+
+<div class="control-group">
+
+    <label for="comparisonSelect">比較画像</label>
+
+    <select id="comparisonSelect">
+
+        <optgroup label="角度比較画像">
+            <option value="a1.png">a1.png（基準画像）</option>
+            <option value="a2.png" selected>a2.png（+15度）</option>
+            <option value="a3.png">a3.png（-15度）</option>
+            <option value="a4.png">a4.png（+30度）</option>
+            <option value="a5.png">a5.png（-30度）</option>
+            <option value="a6.png">a6.png（+45度）</option>
+            <option value="a7.png">a7.png（-45度）</option>
+        </optgroup>
+
+        <optgroup label="Blender画像">
+            <option value="e1.png">e1.png</option>
+            <option value="e2.png">e2.png</option>
+            <option value="e3.png">e3.png</option>
+        </optgroup>
+
+        <optgroup label="高さ比較画像">
+            <option value="h1_1.png">h1_1.png</option>
+            <option value="h1_3.png">h1_3.png</option>
+            <option value="h1_7.png">h1_7.png</option>
+            <option value="h1_9.png">h1_9.png</option>
+        </optgroup>
+
+    </select>
+
+</div>
+
+
+<div class="control-group">
+
+    <label>&nbsp;</label>
+
+    <button id="compareButton" disabled>
+        画像を比較
+    </button>
+
+</div>
+
+</div>
 
 <!-- 処理状況 -->
 
@@ -208,70 +210,65 @@ canvas {
     OpenCV.jsを読み込んでいます...
 </div>
 
-
 <!-- 結果 -->
 
 <div class="results">
 
-    <div>
-        ORBによる良好な対応点数：
-        <span id="goodMatches" class="result-number">-</span>
-    </div>
-
-    <div>
-        RANSAC後のInlier数：
-        <span id="inlierCount" class="result-number">-</span>
-    </div>
-
-    <div>
-        RANSAC後のOutlier数：
-        <span id="outlierCount" class="result-number">-</span>
-    </div>
-
-    <div>
-        Inlier率：
-        <span id="inlierRate" class="result-number">-</span>
-    </div>
-
+<div>
+    ORBによる良好な対応点数：
+    <span id="goodMatches" class="result-number">-</span>
 </div>
 
+<div>
+    RANSAC後のInlier数：
+    <span id="inlierCount" class="result-number">-</span>
+</div>
+
+<div>
+    RANSAC後のOutlier数：
+    <span id="outlierCount" class="result-number">-</span>
+</div>
+
+<div>
+    Inlier率：
+    <span id="inlierRate" class="result-number">-</span>
+</div>
+
+</div>
 
 <!-- 凡例 -->
 
 <div class="legend">
 
-    <span class="green">
-        ● 緑色：Inlier（整合性がある対応点）
-    </span>
+<span class="green">
+    ● 緑色：Inlier（整合性がある対応点）
+</span>
 
-    <br>
+<br>
 
-    <span class="red">
-        ● 赤色：Outlier（整合性がない対応点）
-    </span>
+<span class="red">
+    ● 赤色：Outlier（整合性がない対応点）
+</span>
 
 </div>
-
 
 <!-- 画像ラベル -->
 
 <div class="image-labels">
 
-    <div>基準画像</div>
+<div>基準画像</div>
 
-    <div>比較画像</div>
+<div>比較画像</div>
 
 </div>
-
 
 <!-- 比較結果 -->
 
 <div class="canvas-container">
 
-    <canvas id="resultCanvas"></canvas>
+<canvas id="resultCanvas"></canvas>
 
 </div>
-
 
 <script>
 
@@ -601,51 +598,123 @@ async function compareImages() {
         // =====================================
         // BFMatcher
         // =====================================
-// =====================================
-// Ratio Test
-// =====================================
 
-const goodMatches = [];
+        statusElement.textContent =
+            "特徴点をマッチングしています...";
 
-for (let i = 0; i < knnMatches.size(); i++) {
 
-    const matches = knnMatches.get(i);
+        const matcher = new cvx.BFMatcher(
 
-    try {
+            cvx.NORM_HAMMING,
 
-        if (matches.size() >= 2) {
+            false
 
-            const first = matches.get(0);
-            const second = matches.get(1);
+        );
 
-            if (
-                first.distance <
-                RATIO_THRESHOLD * second.distance
-            ) {
+        objects.push(matcher);
 
-                goodMatches.push({
-                    queryIdx: first.queryIdx,
-                    trainIdx: first.trainIdx,
-                    distance: first.distance
-                });
+
+        const knnMatches =
+            new cvx.DMatchVectorVector();
+
+        objects.push(knnMatches);
+
+
+        matcher.knnMatch(
+
+            descriptors1,
+
+            descriptors2,
+
+            knnMatches,
+
+            2
+
+        );
+
+
+        // =====================================
+        // Ratio Test
+        // =====================================
+
+        const goodMatches = [];
+
+
+        for (
+            let i = 0;
+            i < knnMatches.size();
+            i++
+        ) {
+
+            const matches =
+                knnMatches.get(i);
+
+            try {
+
+                if (matches.size() >= 2) {
+
+                    const first = matches.get(0);
+
+                    const second = matches.get(1);
+
+                    try {
+
+                        if (
+
+                            first.distance <
+
+                            RATIO_THRESHOLD *
+                            second.distance
+
+                        ) {
+
+                            goodMatches.push({
+
+                                queryIdx: first.queryIdx,
+
+                                trainIdx: first.trainIdx,
+
+                                distance: first.distance
+
+                            });
+
+                        }
+
+                    } finally {
+                        const first = matches.get(0);
+                        const second = matches.get(1);
+
+                        if (first.distance < RATIO_THRESHOLD * second.distance) {
+                            goodMatches.push({
+                            queryIdx: first.queryIdx,
+                            trainIdx: first.trainIdx,
+                            distance: first.distance
+                                });
+                        }
+
+
+                    }
+
+                }
+
+            } finally {
+
+                matches.delete();
 
             }
+
         }
 
-    } finally {
 
-        matches.delete();
+        document.getElementById("goodMatches")
+            .textContent = goodMatches.length;
 
-    }
-}
 
-document.getElementById("goodMatches")
-    .textContent = goodMatches.length;
+        console.log(
+            "Ratio Test後の対応点:",
+            goodMatches.length
+        );
 
-console.log(
-    "Ratio Test後の対応点:",
-    goodMatches.length
-);
 
         // =====================================
         // 4点未満の場合
