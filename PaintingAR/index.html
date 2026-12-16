@@ -601,123 +601,51 @@ async function compareImages() {
         // =====================================
         // BFMatcher
         // =====================================
+// =====================================
+// Ratio Test
+// =====================================
 
-        statusElement.textContent =
-            "特徴点をマッチングしています...";
+const goodMatches = [];
 
+for (let i = 0; i < knnMatches.size(); i++) {
 
-        const matcher = new cvx.BFMatcher(
+    const matches = knnMatches.get(i);
 
-            cvx.NORM_HAMMING,
+    try {
 
-            false
+        if (matches.size() >= 2) {
 
-        );
+            const first = matches.get(0);
+            const second = matches.get(1);
 
-        objects.push(matcher);
+            if (
+                first.distance <
+                RATIO_THRESHOLD * second.distance
+            ) {
 
-
-        const knnMatches =
-            new cvx.DMatchVectorVector();
-
-        objects.push(knnMatches);
-
-
-        matcher.knnMatch(
-
-            descriptors1,
-
-            descriptors2,
-
-            knnMatches,
-
-            2
-
-        );
-
-
-        // =====================================
-        // Ratio Test
-        // =====================================
-
-        const goodMatches = [];
-
-
-        for (
-            let i = 0;
-            i < knnMatches.size();
-            i++
-        ) {
-
-            const matches =
-                knnMatches.get(i);
-
-            try {
-
-                if (matches.size() >= 2) {
-
-                    const first = matches.get(0);
-
-                    const second = matches.get(1);
-
-                    try {
-
-                        if (
-
-                            first.distance <
-
-                            RATIO_THRESHOLD *
-                            second.distance
-
-                        ) {
-
-                            goodMatches.push({
-
-                                queryIdx: first.queryIdx,
-
-                                trainIdx: first.trainIdx,
-
-                                distance: first.distance
-
-                            });
-
-                        }
-
-                    } finally {
-                        const first = matches.get(0);
-                        const second = matches.get(1);
-
-                        if (first.distance < RATIO_THRESHOLD * second.distance) {
-                            goodMatches.push({
-                            queryIdx: first.queryIdx,
-                            trainIdx: first.trainIdx,
-                            distance: first.distance
-                                });
-                        }
-
-
-                    }
-
-                }
-
-            } finally {
-
-                matches.delete();
+                goodMatches.push({
+                    queryIdx: first.queryIdx,
+                    trainIdx: first.trainIdx,
+                    distance: first.distance
+                });
 
             }
-
         }
 
+    } finally {
 
-        document.getElementById("goodMatches")
-            .textContent = goodMatches.length;
+        matches.delete();
 
+    }
+}
 
-        console.log(
-            "Ratio Test後の対応点:",
-            goodMatches.length
-        );
+document.getElementById("goodMatches")
+    .textContent = goodMatches.length;
 
+console.log(
+    "Ratio Test後の対応点:",
+    goodMatches.length
+);
 
         // =====================================
         // 4点未満の場合
