@@ -108,11 +108,8 @@ canvas {
 }
 </style>
 
-<!-- 従来のOpenCV.js読み込み方式 -->
-<script
-    src="./opencv-3.0.0-standalone.js"
-    onerror="window.openCVLoadError = true;">
-</script>
+<!-- OpenCV.js -->
+<script src="./opencv-3.0.0-standalone.js"></script>
 
 </head>
 
@@ -120,21 +117,24 @@ canvas {
 
 <h1>絵画認識・ORB特徴点マッチング＋RANSAC</h1>
 
+<!-- 画像選択 -->
+
 <div class="controls">
 
     <div class="control-group">
+
         <label for="referenceSelect">基準画像</label>
 
         <select id="referenceSelect">
 
             <optgroup label="角度比較画像">
-                <option value="a1.png" selected>a1.png</option>
-                <option value="a2.png">a2.png</option>
-                <option value="a3.png">a3.png</option>
-                <option value="a4.png">a4.png</option>
-                <option value="a5.png">a5.png</option>
-                <option value="a6.png">a6.png</option>
-                <option value="a7.png">a7.png</option>
+                <option value="a1.png" selected>a1.png（基準画像）</option>
+                <option value="a2.png">a2.png（+15度）</option>
+                <option value="a3.png">a3.png（-15度）</option>
+                <option value="a4.png">a4.png（+30度）</option>
+                <option value="a5.png">a5.png（-30度）</option>
+                <option value="a6.png">a6.png（+45度）</option>
+                <option value="a7.png">a7.png（-45度）</option>
             </optgroup>
 
             <optgroup label="Blender画像">
@@ -151,6 +151,7 @@ canvas {
             </optgroup>
 
         </select>
+
     </div>
 
 
@@ -161,13 +162,13 @@ canvas {
         <select id="comparisonSelect">
 
             <optgroup label="角度比較画像">
-                <option value="a1.png">a1.png</option>
-                <option value="a2.png" selected>a2.png</option>
-                <option value="a3.png">a3.png</option>
-                <option value="a4.png">a4.png</option>
-                <option value="a5.png">a5.png</option>
-                <option value="a6.png">a6.png</option>
-                <option value="a7.png">a7.png</option>
+                <option value="a1.png">a1.png（基準画像）</option>
+                <option value="a2.png" selected>a2.png（+15度）</option>
+                <option value="a3.png">a3.png（-15度）</option>
+                <option value="a4.png">a4.png（+30度）</option>
+                <option value="a5.png">a5.png（-30度）</option>
+                <option value="a6.png">a6.png（+45度）</option>
+                <option value="a7.png">a7.png（-45度）</option>
             </optgroup>
 
             <optgroup label="Blender画像">
@@ -201,10 +202,14 @@ canvas {
 </div>
 
 
+<!-- 処理状況 -->
+
 <div id="status">
     OpenCV.jsを読み込んでいます...
 </div>
 
+
+<!-- 結果 -->
 
 <div class="results">
 
@@ -231,6 +236,8 @@ canvas {
 </div>
 
 
+<!-- 凡例 -->
+
 <div class="legend">
 
     <span class="green">
@@ -246,14 +253,23 @@ canvas {
 </div>
 
 
+<!-- 画像ラベル -->
+
 <div class="image-labels">
+
     <div>基準画像</div>
+
     <div>比較画像</div>
+
 </div>
 
 
+<!-- 比較結果 -->
+
 <div class="canvas-container">
+
     <canvas id="resultCanvas"></canvas>
+
 </div>
 
 
@@ -274,6 +290,10 @@ const RANSAC_THRESHOLD = 5.0;
 const MAX_IMAGE_WIDTH = 600;
 
 const MAX_IMAGE_HEIGHT = 450;
+
+
+// OpenCV本体
+let cvx = null;
 
 let cvReady = false;
 
@@ -304,69 +324,17 @@ const ctx =
 
 
 // =====================================
-// OpenCV.js初期化確認
+// OpenCV.js初期化
+// 以前のPromise方式を使用
 // =====================================
 
-function waitForOpenCV() {
+async function initialize(readyCV) {
 
-    let attempts = 0;
-
-    const timer = setInterval(() => {
-
-        attempts++;
-
-        if (window.openCVLoadError) {
-
-            clearInterval(timer);
-
-            statusElement.textContent =
-                "OpenCV.jsのファイルを読み込めません。";
-
-            return;
-        }
-
-        // OpenCVが利用可能になったか確認
-        if (
-            typeof window.cv !== "undefined" &&
-            window.cv.Mat
-        ) {
-
-            clearInterval(timer);
-
-            initializeOpenCV();
-
-            return;
-        }
-
-        // 30秒でタイムアウト
-        if (attempts >= 300) {
-
-            clearInterval(timer);
-
-            statusElement.textContent =
-                "OpenCV.jsの初期化がタイムアウトしました。";
-
-            console.error(
-                "OpenCV.js initialization timeout",
-                window.cv
-            );
-
-        }
-
-    }, 100);
-
-}
-
-
-// =====================================
-// OpenCV初期化完了
-// =====================================
-
-function initializeOpenCV() {
-
-    if (cvReady) return;
+    cvx = readyCV;
 
     cvReady = true;
+
+    console.log("OpenCV.js initialized:", cvx);
 
     statusElement.textContent =
         "OpenCV.jsの読み込みが完了しました。";
@@ -374,7 +342,37 @@ function initializeOpenCV() {
     compareButton.disabled = false;
 
     // 最初の画像比較
-    compareImages();
+    await compareImages();
+
+}
+
+
+// Promiseによる初期化
+if (
+    typeof cv !== "undefined" &&
+    cv &&
+    typeof cv.then === "function"
+) {
+
+    cv.then(initialize).catch(error => {
+
+        console.error(error);
+
+        statusElement.textContent =
+            "OpenCV.jsの初期化に失敗しました：" +
+            error.message;
+
+    });
+
+} else {
+
+    statusElement.textContent =
+        "OpenCV.jsのPromiseを確認できません。";
+
+    console.error(
+        "OpenCV.js Promise not found",
+        cv
+    );
 
 }
 
@@ -390,7 +388,9 @@ function loadImage(filename) {
         const img = new Image();
 
         img.onload = function() {
+
             resolve(img);
+
         };
 
         img.onerror = function() {
@@ -418,9 +418,13 @@ function loadImage(filename) {
 function getDisplaySize(img) {
 
     const scale = Math.min(
+
         1,
+
         MAX_IMAGE_WIDTH / img.width,
+
         MAX_IMAGE_HEIGHT / img.height
+
     );
 
     return {
@@ -437,7 +441,7 @@ function getDisplaySize(img) {
 
 
 // =====================================
-// ORB + Ratio Test + RANSAC
+// ORB + BFMatcher + RANSAC
 // =====================================
 
 async function compareImages() {
@@ -453,11 +457,17 @@ async function compareImages() {
 
     resetResults();
 
-    let objects = [];
+
+    // OpenCVオブジェクト管理
+    const objects = [];
+
 
     try {
 
-        // 選択された画像
+        // =====================================
+        // 画像読み込み
+        // =====================================
+
         const referenceName =
             referenceSelect.value;
 
@@ -465,7 +475,6 @@ async function compareImages() {
             comparisonSelect.value;
 
 
-        // 画像読み込み
         const [img1, img2] = await Promise.all([
 
             loadImage(referenceName),
@@ -479,29 +488,34 @@ async function compareImages() {
             "ORB特徴点を検出しています...";
 
 
-        // OpenCV Matに変換
-        const mat1 = cv.imread(img1);
-        const mat2 = cv.imread(img2);
+        // =====================================
+        // Mat変換
+        // =====================================
+
+        const mat1 = cvx.imread(img1);
+
+        const mat2 = cvx.imread(img2);
 
         objects.push(mat1, mat2);
 
 
-        // グレースケール変換
-        const gray1 = new cv.Mat();
-        const gray2 = new cv.Mat();
+        const gray1 = new cvx.Mat();
+
+        const gray2 = new cvx.Mat();
 
         objects.push(gray1, gray2);
 
-        cv.cvtColor(
+
+        cvx.cvtColor(
             mat1,
             gray1,
-            cv.COLOR_RGBA2GRAY
+            cvx.COLOR_RGBA2GRAY
         );
 
-        cv.cvtColor(
+        cvx.cvtColor(
             mat2,
             gray2,
-            cv.COLOR_RGBA2GRAY
+            cvx.COLOR_RGBA2GRAY
         );
 
 
@@ -509,40 +523,55 @@ async function compareImages() {
         // ORB特徴点検出
         // =====================================
 
-        const orb = new cv.ORB(ORB_FEATURES);
+        const orb = new cvx.ORB(ORB_FEATURES);
 
         objects.push(orb);
 
 
-        const keypoints1 = new cv.KeyPointVector();
-        const keypoints2 = new cv.KeyPointVector();
+        const keypoints1 =
+            new cvx.KeyPointVector();
+
+        const keypoints2 =
+            new cvx.KeyPointVector();
 
         objects.push(keypoints1, keypoints2);
 
 
-        const descriptors1 = new cv.Mat();
-        const descriptors2 = new cv.Mat();
+        const descriptors1 = new cvx.Mat();
+
+        const descriptors2 = new cvx.Mat();
 
         objects.push(descriptors1, descriptors2);
 
 
-        const emptyMask = new cv.Mat();
+        const emptyMask = new cvx.Mat();
 
         objects.push(emptyMask);
 
 
         orb.detectAndCompute(
+
             gray1,
+
             emptyMask,
+
             keypoints1,
+
             descriptors1
+
         );
 
+
         orb.detectAndCompute(
+
             gray2,
+
             emptyMask,
+
             keypoints2,
+
             descriptors2
+
         );
 
 
@@ -558,6 +587,17 @@ async function compareImages() {
         }
 
 
+        console.log(
+            "基準画像の特徴点:",
+            keypoints1.size()
+        );
+
+        console.log(
+            "比較画像の特徴点:",
+            keypoints2.size()
+        );
+
+
         // =====================================
         // BFMatcher
         // =====================================
@@ -566,25 +606,33 @@ async function compareImages() {
             "特徴点をマッチングしています...";
 
 
-        const matcher = new cv.BFMatcher(
-            cv.NORM_HAMMING,
+        const matcher = new cvx.BFMatcher(
+
+            cvx.NORM_HAMMING,
+
             false
+
         );
 
         objects.push(matcher);
 
 
         const knnMatches =
-            new cv.DMatchVectorVector();
+            new cvx.DMatchVectorVector();
 
         objects.push(knnMatches);
 
 
         matcher.knnMatch(
+
             descriptors1,
+
             descriptors2,
+
             knnMatches,
+
             2
+
         );
 
 
@@ -594,40 +642,62 @@ async function compareImages() {
 
         const goodMatches = [];
 
+
         for (
             let i = 0;
             i < knnMatches.size();
             i++
         ) {
 
-            const matches = knnMatches.get(i);
+            const matches =
+                knnMatches.get(i);
 
-            if (matches.size() >= 2) {
+            try {
 
-                const first = matches.get(0);
+                if (matches.size() >= 2) {
 
-                const second = matches.get(1);
+                    const first = matches.get(0);
 
-                if (
-                    first.distance <
-                    RATIO_THRESHOLD * second.distance
-                ) {
+                    const second = matches.get(1);
 
-                    goodMatches.push({
+                    try {
 
-                        queryIdx: first.queryIdx,
+                        if (
 
-                        trainIdx: first.trainIdx,
+                            first.distance <
 
-                        distance: first.distance
+                            RATIO_THRESHOLD *
+                            second.distance
 
-                    });
+                        ) {
+
+                            goodMatches.push({
+
+                                queryIdx: first.queryIdx,
+
+                                trainIdx: first.trainIdx,
+
+                                distance: first.distance
+
+                            });
+
+                        }
+
+                    } finally {
+
+                        first.delete();
+
+                        second.delete();
+
+                    }
 
                 }
 
-            }
+            } finally {
 
-            matches.delete();
+                matches.delete();
+
+            }
 
         }
 
@@ -636,19 +706,32 @@ async function compareImages() {
             .textContent = goodMatches.length;
 
 
+        console.log(
+            "Ratio Test後の対応点:",
+            goodMatches.length
+        );
+
+
         // =====================================
-        // 対応点が4点未満の場合
+        // 4点未満の場合
         // =====================================
 
         if (goodMatches.length < 4) {
 
             drawResult(
+
                 img1,
+
                 img2,
+
                 keypoints1,
+
                 keypoints2,
+
                 goodMatches,
+
                 []
+
             );
 
             statusElement.textContent =
@@ -667,14 +750,14 @@ async function compareImages() {
             "RANSACを実行しています...";
 
 
-        // 基準画像側の座標
-        const srcPoints = cv.matFromArray(
+        // 基準画像の対応点座標
+        const srcPoints = cvx.matFromArray(
 
             goodMatches.length,
 
             1,
 
-            cv.CV_32FC2,
+            cvx.CV_32FC2,
 
             goodMatches.flatMap(match => {
 
@@ -682,8 +765,11 @@ async function compareImages() {
                     keypoints1.get(match.queryIdx).pt;
 
                 return [
+
                     point.x,
+
                     point.y
+
                 ];
 
             })
@@ -693,14 +779,14 @@ async function compareImages() {
         objects.push(srcPoints);
 
 
-        // 比較画像側の座標
-        const dstPoints = cv.matFromArray(
+        // 比較画像の対応点座標
+        const dstPoints = cvx.matFromArray(
 
             goodMatches.length,
 
             1,
 
-            cv.CV_32FC2,
+            cvx.CV_32FC2,
 
             goodMatches.flatMap(match => {
 
@@ -708,8 +794,11 @@ async function compareImages() {
                     keypoints2.get(match.trainIdx).pt;
 
                 return [
+
                     point.x,
+
                     point.y
+
                 ];
 
             })
@@ -719,20 +808,20 @@ async function compareImages() {
         objects.push(dstPoints);
 
 
-        // RANSACのマスク
-        const mask = new cv.Mat();
+        // RANSAC判定マスク
+        const mask = new cvx.Mat();
 
         objects.push(mask);
 
 
         // ホモグラフィ推定
-        const homography = cv.findHomography(
+        const homography = cvx.findHomography(
 
             srcPoints,
 
             dstPoints,
 
-            cv.RANSAC,
+            cvx.RANSAC,
 
             RANSAC_THRESHOLD,
 
@@ -800,23 +889,45 @@ async function compareImages() {
         const outlierCount =
             outlierMatches.length;
 
+
         const inlierRate =
-            (inlierCount / goodMatches.length) * 100;
+
+            inlierCount /
+            goodMatches.length *
+            100;
 
 
         document.getElementById("inlierCount")
             .textContent = inlierCount;
 
+
         document.getElementById("outlierCount")
             .textContent = outlierCount;
+
 
         document.getElementById("inlierRate")
             .textContent =
                 inlierRate.toFixed(2) + "%";
 
 
+        console.log(
+            "Inlier:",
+            inlierCount
+        );
+
+        console.log(
+            "Outlier:",
+            outlierCount
+        );
+
+        console.log(
+            "Inlier率:",
+            inlierRate.toFixed(2) + "%"
+        );
+
+
         // =====================================
-        // 対応点描画
+        // 結果描画
         // =====================================
 
         drawResult(
@@ -850,19 +961,34 @@ async function compareImages() {
 
     } finally {
 
-        // OpenCVメモリ解放
-        objects.forEach(obj => {
+        // =====================================
+        // メモリ解放
+        // =====================================
+
+        objects.reverse().forEach(obj => {
 
             if (
                 obj &&
                 typeof obj.delete === "function"
             ) {
 
-                obj.delete();
+                try {
+
+                    obj.delete();
+
+                } catch (error) {
+
+                    console.warn(
+                        "メモリ解放エラー:",
+                        error
+                    );
+
+                }
 
             }
 
         });
+
 
         isComparing = false;
 
@@ -893,9 +1019,11 @@ function drawResult(
 
 ) {
 
-    const size1 = getDisplaySize(img1);
+    const size1 =
+        getDisplaySize(img1);
 
-    const size2 = getDisplaySize(img2);
+    const size2 =
+        getDisplaySize(img2);
 
 
     const width1 = size1.width;
@@ -921,34 +1049,51 @@ function drawResult(
     ctx.fillStyle = "#eeeeee";
 
     ctx.fillRect(
+
         0,
+
         0,
+
         canvas.width,
+
         canvas.height
+
     );
 
 
     // 基準画像
     ctx.drawImage(
+
         img1,
+
         0,
+
         0,
+
         width1,
+
         height1
+
     );
 
 
     // 比較画像
     ctx.drawImage(
+
         img2,
+
         width1 + gap,
+
         0,
+
         width2,
+
         height2
+
     );
 
 
-    // Inlierの判定用Set
+    // Inlier判定用Set
     const inlierSet = new Set(
 
         inlierMatches.map(match =>
@@ -962,7 +1107,7 @@ function drawResult(
     );
 
 
-    // 対応線を描画
+    // 対応点の描画
     goodMatches.forEach(match => {
 
         const point1 =
@@ -980,7 +1125,9 @@ function drawResult(
 
 
         const x2 =
+
             width1 + gap +
+
             point2.x * size2.scale;
 
         const y2 =
@@ -988,6 +1135,7 @@ function drawResult(
 
 
         const key =
+
             match.queryIdx +
             "_" +
             match.trainIdx;
@@ -999,7 +1147,9 @@ function drawResult(
 
         // 線の色
         ctx.strokeStyle = isInlier
+
             ? "rgba(0,180,0,0.8)"
+
             : "rgba(255,0,0,0.8)";
 
 
@@ -1016,7 +1166,7 @@ function drawResult(
         ctx.stroke();
 
 
-        // 特徴点
+        // 対応点
         ctx.fillStyle =
             isInlier ? "green" : "red";
 
@@ -1024,11 +1174,17 @@ function drawResult(
         ctx.beginPath();
 
         ctx.arc(
+
             x1,
+
             y1,
+
             3,
+
             0,
+
             Math.PI * 2
+
         );
 
         ctx.fill();
@@ -1037,11 +1193,17 @@ function drawResult(
         ctx.beginPath();
 
         ctx.arc(
+
             x2,
+
             y2,
+
             3,
+
             0,
+
             Math.PI * 2
+
         );
 
         ctx.fill();
@@ -1071,10 +1233,15 @@ function resetResults() {
 
 
     ctx.clearRect(
+
         0,
+
         0,
+
         canvas.width,
+
         canvas.height
+
     );
 
 }
@@ -1085,16 +1252,12 @@ function resetResults() {
 // =====================================
 
 compareButton.addEventListener(
+
     "click",
+
     compareImages
+
 );
-
-
-// =====================================
-// OpenCV.js読み込み開始
-// =====================================
-
-waitForOpenCV();
 
 </script>
 
