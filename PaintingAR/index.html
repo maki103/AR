@@ -241,13 +241,13 @@ canvas {
 <div class="legend">
 
     <span class="green">
-        ● 緑色：Inlier（幾何学的整合性がある対応点）
+        ● 緑色：Inlier（整合性がある対応点）
     </span>
 
     <br>
 
     <span class="red">
-        ● 赤色：Outlier（幾何学的整合性がない対応点）
+        ● 赤色：Outlier（整合性がない対応点）
     </span>
 
 </div>
@@ -684,10 +684,17 @@ async function compareImages() {
                         }
 
                     } finally {
+                        const first = matches.get(0);
+                        const second = matches.get(1);
 
-                        first.delete();
+                        if (first.distance < RATIO_THRESHOLD * second.distance) {
+                            goodMatches.push({
+                            queryIdx: first.queryIdx,
+                            trainIdx: first.trainIdx,
+                            distance: first.distance
+                                });
+                        }
 
-                        second.delete();
 
                     }
 
